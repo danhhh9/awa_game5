@@ -3,22 +3,28 @@
 public class follow : MonoBehaviour
 {
     public Transform player; // مرجع اللاعب
-    public float mouseSensitivity = 80f; // حساسية الماوس
+    public float distance = 4f; // المسافة من اللاعب
+    public float height = 2f; // ارتفاع الكاميرا فوق اللاعب
+    public float rotationSmoothTime = 0.12f; // سرعة التنعيم في دوران الكاميرا
 
-    private float rotationY = 0f;
+    private float currentRotation = 0f;
+    private float rotationVelocity;
 
-    void Start()
+    void LateUpdate()
     {
-        Cursor.lockState = CursorLockMode.Locked; // إخفاء مؤشر الماوس داخل اللعبة
-    }
+        // الحصول على اتجاه اللاعب الحالي حول المحور Y
+        float targetRotation = player.eulerAngles.y;
 
-    void Update()
-    {
-        // الحصول على حركة الماوس
-        float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity * Time.deltaTime;
+        // التنعيم في الدوران لجعل الحركة أكثر سلاسة
+        currentRotation = Mathf.SmoothDampAngle(currentRotation, targetRotation, ref rotationVelocity, rotationSmoothTime);
 
-        // تدوير اللاعب حول المحور Y فقط
-        rotationY += mouseX;
-        player.rotation = Quaternion.Euler(0, rotationY, 0);
+        // حساب موضع الكاميرا بناءً على المسافة والارتفاع والدوران
+        Quaternion rotation = Quaternion.Euler(0, currentRotation, 0);
+        Vector3 offset = new Vector3(0, height, -distance);
+
+        transform.position = player.position + rotation * offset;
+
+        // الكاميرا دائما تنظر للاعب
+        transform.LookAt(player.position + Vector3.up * height);
     }
 }

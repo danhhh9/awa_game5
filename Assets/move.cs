@@ -2,13 +2,16 @@
 
 public class move : MonoBehaviour
 {
-    public float moveSpeed = 5f; // سرعة الحركة
-    public float jumpHeight = 2f; // ارتفاع القفز
-    public float gravity = -9.81f; // قوة الجاذبية
-    public CharacterController controller; // مكون CharacterController
+    public float moveSpeed = 5f;
+    public float jumpHeight = 2f;
+    public float gravity = -9.81f;
+    public CharacterController controller;
 
     private Vector3 velocity;
     private bool isGrounded;
+
+    public Transform cameraTransform; // الكاميرا اللي بنتبع اتجاهها
+    public float rotationSpeed = 10f; // سرعة دوران اللاعب
 
     void Start()
     {
@@ -17,21 +20,29 @@ public class move : MonoBehaviour
 
     void Update()
     {
-        // التأكد مما إذا كان اللاعب على الأرض
         isGrounded = controller.isGrounded;
 
         if (isGrounded && velocity.y < 0)
         {
-            velocity.y = -2f; // إعادة تعيين السرعة الرأسية لمنع تراكم الجاذبية
+            velocity.y = -2f;
         }
 
-        // الحصول على مدخلات الحركة من لوحة المفاتيح
         float moveX = Input.GetAxis("Horizontal");
         float moveZ = Input.GetAxis("Vertical");
 
-        // حساب اتجاه الحركة بالنسبة لموضع اللاعب
-        Vector3 move = transform.right * moveX + transform.forward * moveZ;
-        controller.Move(move * moveSpeed * Time.deltaTime); // تحريك اللاعب
+        // اتجاه الحركة بناءً على الكاميرا
+        Vector3 moveDirection = cameraTransform.right * moveX + cameraTransform.forward * moveZ;
+        moveDirection.y = 0f; // نتجاهل الارتفاع
+
+        // تحريك اللاعب
+        controller.Move(moveDirection.normalized * moveSpeed * Time.deltaTime);
+
+        // تدوير اللاعب باتجاه الحركة
+        if (moveDirection.magnitude > 0.1f)
+        {
+            Quaternion targetRotation = Quaternion.LookRotation(moveDirection);
+            transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
+        }
 
         // القفز
         if (Input.GetButtonDown("Jump") && isGrounded)
@@ -39,7 +50,7 @@ public class move : MonoBehaviour
             velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
         }
 
-        // تطبيق الجاذبية
+        // الجاذبية
         velocity.y += gravity * Time.deltaTime;
         controller.Move(velocity * Time.deltaTime);
     }
